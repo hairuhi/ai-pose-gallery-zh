@@ -5,12 +5,12 @@
 import { createElement, Fragment, useSyncExternalStore, type ReactNode } from 'react'
 import type { CharacterCardItem, CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
 
-export const LANGS = ['zh', 'en', 'th'] as const
+export const LANGS = ['ko', 'zh', 'en', 'th'] as const
 export type Lang = (typeof LANGS)[number]
-export const DEFAULT_LANG: Lang = 'zh'
+export const DEFAULT_LANG: Lang = 'ko'
 export const LANG_STORAGE_KEY = 'ai-pose-gallery-lang'
-export const LANG_LABELS: Record<Lang, string> = { zh: '中文', en: 'English', th: 'ไทย' }
-const HTML_LANG: Record<Lang, string> = { zh: 'zh-CN', en: 'en', th: 'th' }
+export const LANG_LABELS: Record<Lang, string> = { ko: '한국어', zh: '中文', en: 'English', th: 'ไทย' }
+const HTML_LANG: Record<Lang, string> = { ko: 'ko', zh: 'zh-CN', en: 'en', th: 'th' }
 
 type Dict = Record<string, string>
 export interface CharacterLabels {
@@ -44,12 +44,14 @@ export function isLang(value: unknown): value is Lang {
   return typeof value === 'string' && (LANGS as readonly string[]).includes(value)
 }
 
-/** 首次访问按浏览器语言选择：th* → 泰文，en* → 英文，其余（含 zh*）→ 中文。 */
+/** 首次访问按浏览器语言选择：ko* → 韩文，th* → 泰文，en* → 英文，zh* → 中文，其余默认韩文。 */
 export function detectLang(languages: readonly string[]): Lang {
   const first = (languages[0] || '').toLowerCase()
+  if (first.startsWith('ko')) return 'ko'
   if (first.startsWith('th')) return 'th'
   if (first.startsWith('en')) return 'en'
-  return 'zh'
+  if (first.startsWith('zh')) return 'zh'
+  return DEFAULT_LANG
 }
 
 function storedLang(): Lang | null {
@@ -96,12 +98,19 @@ export function loadEnCharacterPromptData(): Promise<{
 
 async function loadResources(lang: Lang): Promise<Pick<State, 'ui' | 'data'>> {
   if (lang === 'zh') return { ui: {}, data: EMPTY }
+  const dataLang = lang === 'ko' ? 'en' : lang
+  const uiPromise =
+    lang === 'ko'
+      ? import('./locales/ko')
+      : lang === 'en'
+        ? import('./locales/en')
+        : import('./locales/th')
   const [ui, poses, costumes, characters, terms] = await Promise.all([
-    (lang === 'en' ? import('./locales/en') : import('./locales/th')).then((m) => m.default as Dict),
-    loadJson(`/data/i18n/${lang}/poses.json?v=${I18N_DATA_VERSION}`),
-    loadJson(`/data/i18n/${lang}/costumes.json?v=${I18N_DATA_VERSION}`),
-    loadJson<Record<string, CharacterLabels>>(`/data/i18n/${lang}/characters.json?v=${I18N_DATA_VERSION}`),
-    loadJson(`/data/i18n/${lang}/terms.json?v=${I18N_DATA_VERSION}`),
+    uiPromise.then((m) => m.default as Dict),
+    loadJson(`/data/i18n/${dataLang}/poses.json?v=${I18N_DATA_VERSION}`),
+    loadJson(`/data/i18n/${dataLang}/costumes.json?v=${I18N_DATA_VERSION}`),
+    loadJson<Record<string, CharacterLabels>>(`/data/i18n/${dataLang}/characters.json?v=${I18N_DATA_VERSION}`),
+    loadJson(`/data/i18n/${dataLang}/terms.json?v=${I18N_DATA_VERSION}`),
   ])
   return { ui, data: { poses, costumes, characters, terms } }
 }
@@ -112,10 +121,10 @@ function apply(lang: Lang, res: Pick<State, 'ui' | 'data'>) {
   listeners.forEach((fn) => fn())
 }
 
-/** 启动时调用：读取已保存的语言，否则按浏览器语言选择；中文无需加载任何资源。 */
+/** 启动时调用：读取已保存的语言，否则按浏览器语言选择（默认韩文）。 */
 export async function initI18n(): Promise<void> {
   const lang = storedLang() ?? detectLang(typeof navigator === 'undefined' ? [] : navigator.languages || [navigator.language])
-  if (lang !== 'zh') apply(lang, await loadResources(lang))
+  apply(lang, await loadResources(lang))
 }
 
 /** 用户手动切换语言（记住到 localStorage）。 */
@@ -215,9 +224,10 @@ export function localSearchText(parts: string[]): string {
   return state.lang === 'zh' ? '' : parts.map(term).join(' ')
 }
 
-/** 数字格式（中文保持原有 zh-CN 格式）。 */
+/** 数字格式（中文保持原有 zh-CN 格式，韩文使用 ko-KR）。 */
 export function formatNumber(n: number): string {
-  return n.toLocaleString(state.lang === 'zh' ? 'zh-CN' : state.lang)
+  const locale = state.lang === 'zh' ? 'zh-CN' : state.lang === 'ko' ? 'ko-KR' : state.lang
+  return n.toLocaleString(locale)
 }
 
 /** 带 React 节点插值的翻译：`tn('见 {link}', { link: <a … /> })`，整句一起翻译，避免拆碎。 */
