@@ -4,6 +4,46 @@ import { LANGS, LANG_LABELS, setLang, useLang, type Lang } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 // 内联 SVG 国旗（Windows 不渲染国旗 emoji，只显示字母）
+function FlagKR() {
+  return (
+    <svg viewBox="0 0 30 20" aria-hidden="true" className="h-full w-full">
+      <rect width="30" height="20" fill="#fff" />
+      <g transform="translate(15 10)">
+        <circle r="4.8" fill="#cd2e3a" />
+        <path d="M-4.8,0 A4.8,4.8 0 0,0 4.8,0 A2.4,2.4 0 0,0 0,0 A2.4,2.4 0 0,1 -4.8,0 Z" fill="#0047a0" />
+      </g>
+      <g stroke="#000" strokeWidth="0.9">
+        <g transform="translate(6.5 5) rotate(-34)">
+          <line x1="-2.6" y1="-1.5" x2="2.6" y2="-1.5" />
+          <line x1="-2.6" y1="0" x2="2.6" y2="0" />
+          <line x1="-2.6" y1="1.5" x2="2.6" y2="1.5" />
+        </g>
+        <g transform="translate(23.5 5) rotate(34)">
+          <line x1="-2.6" y1="-1.5" x2="-0.3" y2="-1.5" />
+          <line x1="0.3" y1="-1.5" x2="2.6" y2="-1.5" />
+          <line x1="-2.6" y1="0" x2="2.6" y2="0" />
+          <line x1="-2.6" y1="1.5" x2="-0.3" y2="1.5" />
+          <line x1="0.3" y1="1.5" x2="2.6" y2="1.5" />
+        </g>
+        <g transform="translate(6.5 15) rotate(34)">
+          <line x1="-2.6" y1="-1.5" x2="2.6" y2="-1.5" />
+          <line x1="-2.6" y1="0" x2="-0.3" y2="0" />
+          <line x1="0.3" y1="0" x2="2.6" y2="0" />
+          <line x1="-2.6" y1="1.5" x2="2.6" y2="1.5" />
+        </g>
+        <g transform="translate(23.5 15) rotate(-34)">
+          <line x1="-2.6" y1="-1.5" x2="-0.3" y2="-1.5" />
+          <line x1="0.3" y1="-1.5" x2="2.6" y2="-1.5" />
+          <line x1="-2.6" y1="0" x2="-0.3" y2="0" />
+          <line x1="0.3" y1="0" x2="2.6" y2="0" />
+          <line x1="-2.6" y1="1.5" x2="-0.3" y2="1.5" />
+          <line x1="0.3" y1="1.5" x2="2.6" y2="1.5" />
+        </g>
+      </g>
+    </svg>
+  )
+}
+
 function FlagCN() {
   return (
     <svg viewBox="0 0 30 20" aria-hidden="true" className="h-full w-full">
@@ -44,7 +84,7 @@ function FlagTH() {
   )
 }
 
-const FLAGS: Record<Lang, () => React.JSX.Element> = { zh: FlagCN, en: FlagGB, th: FlagTH }
+const FLAGS: Record<Lang, () => React.JSX.Element> = { ko: FlagKR, zh: FlagCN, en: FlagGB, th: FlagTH }
 
 function FlagBox({ lang }: { lang: Lang }) {
   const Flag = FLAGS[lang]
@@ -55,7 +95,7 @@ function FlagBox({ lang }: { lang: Lang }) {
   )
 }
 
-/** 窄屏：只显示当前语言的国旗，点击展开三种语言 */
+/** 窄屏：只显示当前语言的国旗，点击展开语言菜单 */
 export function LanguageMenu({ className }: { className?: string }) {
   const lang = useLang()
   return (
@@ -63,7 +103,7 @@ export function LanguageMenu({ className }: { className?: string }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Language / 语言 / ภาษา: ${LANG_LABELS[lang]}`}
+          aria-label={`Language / 한국어 / 语言 / ภาษา: ${LANG_LABELS[lang]}`}
           className={cn('flex size-8 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring', className)}
         >
           <FlagBox lang={lang} />
@@ -85,7 +125,7 @@ export function LanguageMenu({ className }: { className?: string }) {
 export function LanguageSwitch({ className }: { className?: string }) {
   const lang = useLang()
   return (
-    <div role="group" aria-label="Language / 语言 / ภาษา" className={cn('flex items-center gap-0.5 rounded-lg p-0.5', className)}>
+    <div role="group" aria-label="Language / 한국어 / 语言 / ภาษา" className={cn('flex items-center gap-0.5 rounded-lg p-0.5', className)}>
       {LANGS.map((value) => {
         const active = value === lang
         return (

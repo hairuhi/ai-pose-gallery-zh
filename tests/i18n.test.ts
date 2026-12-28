@@ -4,11 +4,13 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { detectLang, poseKey, t } from '../src/i18n'
 import en from '../src/i18n/locales/en'
+import ko from '../src/i18n/locales/ko'
 import th from '../src/i18n/locales/th'
 
 const root = join(import.meta.dirname, '..')
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(join(root, path), 'utf8')) as T
-const LOCALES = { en, th }
+const LOCALES = { ko, en, th }
+const UI_LANGS = ['ko', 'en', 'th'] as const
 const LANGS = ['en', 'th'] as const
 
 function sourceFiles(dir: string): string[] {
@@ -29,23 +31,24 @@ function uiKeys(): Set<string> {
   return keys
 }
 
-test('first visit picks the language from the browser, Chinese otherwise', () => {
+test('first visit picks the language from the browser, Korean otherwise', () => {
+  assert.equal(detectLang(['ko-KR', 'en-US']), 'ko')
   assert.equal(detectLang(['th-TH', 'en-US']), 'th')
   assert.equal(detectLang(['en-GB']), 'en')
   assert.equal(detectLang(['zh-CN', 'en']), 'zh')
-  assert.equal(detectLang(['ja-JP', 'th']), 'zh')
-  assert.equal(detectLang([]), 'zh')
+  assert.equal(detectLang(['ja-JP', 'th']), 'ko')
+  assert.equal(detectLang([]), 'ko')
 })
 
-test('Chinese stays the default: t() returns the source text with placeholders filled', () => {
+test('fallback behavior: t() returns the source text with placeholders filled before initI18n', () => {
   assert.equal(t('重置'), '重置')
   assert.equal(t('加载更多（剩余 {n} 套）', { n: 3 }), '加载更多（剩余 3 套）')
 })
 
-test('every UI string has an English and a Thai translation with the same placeholders', () => {
+test('every UI string has a Korean, English and Thai translation with the same placeholders', () => {
   const keys = uiKeys()
   assert.ok(keys.size > 300, `found only ${keys.size} t() keys`)
-  for (const lang of LANGS) {
+  for (const lang of UI_LANGS) {
     const dict = LOCALES[lang]
     const missing = [...keys].filter((k) => !dict[k])
     assert.deepEqual(missing, [], `${lang}: missing ${missing.length} UI strings`)
